@@ -1,0 +1,6 @@
+{
+  "name": "mofa-studio",
+  "description": "Skills for MoFA Studio development - voice chat, dataflow, audio pipeline",
+  "source": "https://github.com/mofa-org/mofa-studio/tree/main/skills",
+  "auto_prefix": false
+}

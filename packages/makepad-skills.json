@@ -1,0 +1,6 @@
+{
+  "name": "makepad-skills",
+  "description": "Skills for building cross-platform UI with Makepad framework",
+  "source": "https://github.com/ZhangHanDong/makepad-skills/tree/main/skills",
+  "auto_prefix": true
+}
