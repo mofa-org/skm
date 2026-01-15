@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use crate::models::PackageManifest;
 
-const REGISTRY_BASE_URL: &str = "https://raw.githubusercontent.com/mofa-org/skm/main/packages";
+const REGISTRY_BASE_URL: &str = "https://raw.githubusercontent.com/mofa-org/skillpkg/main/packages";
 
 /// Fetch package list from registry
 pub async fn fetch_package_list() -> Result<Vec<String>> {

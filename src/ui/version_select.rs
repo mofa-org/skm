@@ -12,14 +12,6 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect, name: &str) {
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
-    if app.loading {
-        let loading = Paragraph::new("Fetching commit history...")
-            .style(Style::default().fg(Color::Yellow))
-            .alignment(Alignment::Center);
-        frame.render_widget(loading, inner);
-        return;
-    }
-
     if app.commits.is_empty() {
         let empty = Paragraph::new("No commits found")
             .style(Style::default().fg(Color::DarkGray))

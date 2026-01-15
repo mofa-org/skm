@@ -1,10 +1,10 @@
 [package]
-name = "skm"
+name = "skillpkg"
 version = "0.1.0"
 edition = "2021"
-description = "Skill Manager - A TUI package manager for Claude Code skills"
+description = "A TUI package manager for Claude Code skills"
 license = "Apache-2.0"
-repository = "https://github.com/mofa-org/skm"
+repository = "https://github.com/mofa-org/skillpkg"
 
 [dependencies]
 # TUI

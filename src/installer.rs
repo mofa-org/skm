@@ -216,15 +216,6 @@ pub async fn fetch_commit_history(manifest: &PackageManifest, limit: usize) -> R
     Ok(result)
 }
 
-/// Get latest remote commit
-pub async fn get_remote_commit(manifest: &PackageManifest) -> Result<String> {
-    let commits = fetch_commit_history(manifest, 1).await?;
-    commits
-        .first()
-        .map(|c| c.hash.clone())
-        .ok_or_else(|| anyhow::anyhow!("No commits found"))
-}
-
 /// Recursively copy directory
 fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<()> {
     std::fs::create_dir_all(dst)?;

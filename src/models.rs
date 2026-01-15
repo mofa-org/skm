@@ -36,11 +36,3 @@ pub struct CommitInfo {
     pub message: String,
 }
 
-/// Package with remote status
-#[derive(Debug, Clone)]
-pub struct PackageStatus {
-    pub name: String,
-    pub installed: Option<InstalledPackage>,
-    pub remote_commit: Option<String>,
-    pub has_update: bool,
-}

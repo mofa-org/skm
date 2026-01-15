@@ -1,4 +1,4 @@
-# SKM - Skill Manager
+# skillpkg
 
 A TUI package manager for Claude Code skills.
 
@@ -12,24 +12,24 @@ A TUI package manager for Claude Code skills.
 ## Installation
 
 ```bash
-cargo install --git https://github.com/mofa-org/skm
+cargo install --git https://github.com/mofa-org/skillpkg
 ```
 
 Or build from source:
 
 ```bash
-git clone https://github.com/mofa-org/skm
-cd skm
+git clone https://github.com/mofa-org/skillpkg
+cd skillpkg
 cargo build --release
 ```
 
 ## Usage
 
-Run `skm` in your project directory:
+Run `skillpkg` in your project directory:
 
 ```bash
 cd /path/to/your-project
-skm
+skillpkg
 ```
 
 ### Keyboard Controls
@@ -37,7 +37,7 @@ skm
 **Main Menu:**
 - `↑/↓` or `j/k` - Navigate
 - `Enter` - Select
-- `q` - Quit
+- `q` or `Ctrl+C` - Quit
 
 **Browse Registry:**
 - `↑/↓` - Navigate packages
@@ -77,7 +77,7 @@ Packages are defined in JSON files in the `packages/` directory:
 
 ## Local State
 
-SKM stores installation state in `.claude/skills/.installed.json`:
+skillpkg stores installation state in `.claude/skills/.installed.json`:
 
 ```json
 {

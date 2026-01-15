@@ -29,7 +29,7 @@ pub fn render(frame: &mut Frame, app: &App) {
 }
 
 fn render_header(frame: &mut Frame, area: Rect) {
-    let title = Paragraph::new(" SKM - Skill Manager ")
+    let title = Paragraph::new(" skillpkg - Skill Package Manager ")
         .style(Style::default().fg(Color::Cyan).bold())
         .alignment(Alignment::Center)
         .block(
@@ -47,20 +47,20 @@ fn render_content(frame: &mut Frame, app: &App, area: Rect) {
         Screen::Installed => installed::render(frame, app, area),
         Screen::PackageDetail(name) => package_detail::render(frame, app, area, name),
         Screen::VersionSelect(name) => version_select::render(frame, app, area, name),
-        Screen::Installing(name) => render_installing(frame, area, name),
+        Screen::Loading => render_loading(frame, app, area),
         Screen::Confirm(action) => confirm::render(frame, app, area, action),
     }
 }
 
 fn render_footer(frame: &mut Frame, app: &App, area: Rect) {
     let help_text = match &app.screen {
-        Screen::MainMenu => "[↑↓] Navigate  [Enter] Select  [q] Quit",
-        Screen::Browse => "[↑↓] Navigate  [Enter] Details  [i] Install  [/] Search  [q] Back",
+        Screen::MainMenu => "[↑↓/jk] Navigate  [Enter] Select  [q/Ctrl+C] Quit",
+        Screen::Browse => "[↑↓] Navigate  [Enter] Details  [i] Install  [q] Back  [Ctrl+C] Quit",
         Screen::Installed => "[↑↓] Navigate  [Enter] Details  [u] Update  [d] Uninstall  [q] Back",
         Screen::PackageDetail(_) => "[i] Install  [v] Versions  [q] Back",
         Screen::VersionSelect(_) => "[↑↓] Navigate  [Enter] Switch  [q] Back",
-        Screen::Installing(_) => "Installing...",
-        Screen::Confirm(_) => "[y] Confirm  [n] Cancel",
+        Screen::Loading => "[q/Esc] Cancel  [Ctrl+C] Quit",
+        Screen::Confirm(_) => "[y/Enter] Confirm  [n/q] Cancel",
     };
 
     let mut footer_text = help_text.to_string();
@@ -88,17 +88,63 @@ fn render_footer(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(footer, area);
 }
 
-fn render_installing(frame: &mut Frame, area: Rect, name: &str) {
-    let text = format!("Installing {}...", name);
-    let paragraph = Paragraph::new(text)
-        .style(Style::default().fg(Color::Yellow))
-        .alignment(Alignment::Center)
-        .block(
-            Block::default()
-                .title(" Installing ")
-                .borders(Borders::ALL)
-        );
-    frame.render_widget(paragraph, area);
+fn render_loading(frame: &mut Frame, app: &App, area: Rect) {
+    let block = Block::default()
+        .title(" Loading ")
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(Color::Cyan));
+
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    if let Some(ref loading) = app.loading_state {
+        // Calculate centered area for content
+        let content_area = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([
+                Constraint::Percentage(35),
+                Constraint::Length(3),  // Message
+                Constraint::Length(3),  // Progress bar
+                Constraint::Length(2),  // Percentage
+                Constraint::Min(0),
+            ])
+            .split(inner);
+
+        // Spinner + Message
+        let message = format!("{} {}", loading.spinner(), loading.message);
+        let msg_paragraph = Paragraph::new(message)
+            .style(Style::default().fg(Color::Yellow).bold())
+            .alignment(Alignment::Center);
+        frame.render_widget(msg_paragraph, content_area[1]);
+
+        // Progress bar
+        let progress_area = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(20),
+                Constraint::Percentage(60),
+                Constraint::Percentage(20),
+            ])
+            .split(content_area[2])[1];
+
+        let progress = Gauge::default()
+            .block(Block::default())
+            .gauge_style(
+                Style::default()
+                    .fg(Color::Cyan)
+                    .bg(Color::DarkGray)
+            )
+            .percent((loading.progress * 100.0) as u16)
+            .label("");
+        frame.render_widget(progress, progress_area);
+
+        // Percentage text
+        let percent_text = format!("{:.0}%", loading.progress * 100.0);
+        let percent_paragraph = Paragraph::new(percent_text)
+            .style(Style::default().fg(Color::DarkGray))
+            .alignment(Alignment::Center);
+        frame.render_widget(percent_paragraph, content_area[3]);
+    }
 }
 
 /// Helper to create a centered popup area

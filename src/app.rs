@@ -1,5 +1,68 @@
 use crate::models::{LocalState, PackageManifest, CommitInfo};
 
+/// Spinner frames for loading animation
+const SPINNER_FRAMES: &[&str] = &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+/// Loading state
+#[derive(Debug, Clone)]
+pub struct LoadingState {
+    pub message: String,
+    pub progress: f64,        // 0.0 - 1.0
+    pub spinner_frame: usize,
+    pub stage: LoadingStage,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[allow(dead_code)]
+pub enum LoadingStage {
+    Connecting,
+    Fetching,
+    Cloning,
+    Installing,
+    Done,
+}
+
+impl LoadingState {
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            progress: 0.0,
+            spinner_frame: 0,
+            stage: LoadingStage::Connecting,
+        }
+    }
+
+    pub fn spinner(&self) -> &'static str {
+        SPINNER_FRAMES[self.spinner_frame % SPINNER_FRAMES.len()]
+    }
+
+    pub fn tick(&mut self) {
+        self.spinner_frame = (self.spinner_frame + 1) % SPINNER_FRAMES.len();
+        // Fake progress - slow down as it approaches 90%
+        if self.progress < 0.9 {
+            self.progress += (0.9 - self.progress) * 0.05;
+        }
+    }
+
+    pub fn set_stage(&mut self, stage: LoadingStage, message: impl Into<String>) {
+        self.stage = stage;
+        self.message = message.into();
+        // Bump progress on stage change
+        match self.stage {
+            LoadingStage::Connecting => self.progress = 0.1,
+            LoadingStage::Fetching => self.progress = 0.3,
+            LoadingStage::Cloning => self.progress = 0.5,
+            LoadingStage::Installing => self.progress = 0.7,
+            LoadingStage::Done => self.progress = 1.0,
+        }
+    }
+
+    pub fn complete(&mut self) {
+        self.progress = 1.0;
+        self.stage = LoadingStage::Done;
+    }
+}
+
 /// Application screens
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
@@ -8,7 +71,7 @@ pub enum Screen {
     Installed,
     PackageDetail(String),
     VersionSelect(String),
-    Installing(String),
+    Loading,
     Confirm(ConfirmAction),
 }
 
@@ -34,8 +97,7 @@ pub struct App {
 
     // UI state
     pub selected_index: usize,
-    pub search_query: String,
-    pub loading: bool,
+    pub loading_state: Option<LoadingState>,
     pub status_message: Option<String>,
     pub error_message: Option<String>,
 }
@@ -54,11 +116,39 @@ impl App {
             commits: Vec::new(),
 
             selected_index: 0,
-            search_query: String::new(),
-            loading: false,
+            loading_state: None,
             status_message: None,
             error_message: None,
         }
+    }
+
+    pub fn start_loading(&mut self, message: impl Into<String>) {
+        self.loading_state = Some(LoadingState::new(message));
+        self.screen_stack.push(self.screen.clone());
+        self.screen = Screen::Loading;
+    }
+
+    pub fn update_loading(&mut self, stage: LoadingStage, message: impl Into<String>) {
+        if let Some(ref mut state) = self.loading_state {
+            state.set_stage(stage, message);
+        }
+    }
+
+    pub fn tick_loading(&mut self) {
+        if let Some(ref mut state) = self.loading_state {
+            state.tick();
+        }
+    }
+
+    pub fn stop_loading(&mut self) {
+        if let Some(ref mut state) = self.loading_state {
+            state.complete();
+        }
+        self.loading_state = None;
+    }
+
+    pub fn is_loading(&self) -> bool {
+        self.loading_state.is_some()
     }
 
     pub fn navigate_to(&mut self, screen: Screen) {

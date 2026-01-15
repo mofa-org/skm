@@ -12,14 +12,6 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
-    if app.loading {
-        let loading = Paragraph::new("Loading packages...")
-            .style(Style::default().fg(Color::Yellow))
-            .alignment(Alignment::Center);
-        frame.render_widget(loading, inner);
-        return;
-    }
-
     if app.registry_packages.is_empty() {
         let empty = Paragraph::new("No packages found")
             .style(Style::default().fg(Color::DarkGray))
