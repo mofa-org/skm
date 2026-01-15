@@ -1,5 +1,7 @@
 # skillpkg
 
+[English](README.md) | [Chinese](README.zh.md) | [Japanese](README.ja.md) | [French](README.fr.md)
+
 A TUI package manager for Claude Code skills.
 
 ## Features
@@ -35,25 +37,25 @@ skillpkg
 ### Keyboard Controls
 
 **Main Menu:**
-- `↑/↓` or `j/k` - Navigate
+- `Up/Down` or `j/k` - Navigate
 - `Enter` - Select
 - `q` or `Ctrl+C` - Quit
 
 **Browse Registry:**
-- `↑/↓` - Navigate packages
+- `Up/Down` - Navigate packages
 - `Enter` - View package details
 - `i` - Install package
 - `q` - Back
 
 **Installed Packages:**
-- `↑/↓` - Navigate
+- `Up/Down` - Navigate
 - `Enter` - View details
 - `u` - Update package
 - `d` - Uninstall package
 - `q` - Back
 
 **Version Select:**
-- `↑/↓` - Navigate commits
+- `Up/Down` - Navigate commits
 - `Enter` - Switch to selected version
 - `q` - Back
 
@@ -72,8 +74,17 @@ Packages are defined in JSON files in the `packages/` directory:
 
 - `name`: Package identifier (used as prefix if `auto_prefix` is true)
 - `description`: Human-readable description
-- `source`: GitHub URL pointing to the skills directory
+- `source`: GitHub URL pointing to the skills root directory (repo root or subdirectory like `https://github.com/ZhangHanDong/makepad-skills/tree/main/skills`, must be HTTPS URL, not SSH)
 - `auto_prefix`: If true, installed skill directories are prefixed with the package name
+
+## Contributing
+
+To add a new skill package, please submit a PR. We only accept new skills through PRs so they can be reviewed and indexed.
+
+1. Fork this repo and create a branch.
+2. Add a new manifest JSON file under `packages/` (unique `name`, accurate `source`, clear `description`).
+3. Verify the manifest follows the format above.
+4. Open a PR with a brief summary of the skill package.
 
 ## Local State
 
