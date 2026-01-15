@@ -6,7 +6,7 @@ use crate::app::App;
 const MENU_ITEMS: &[(&str, &str)] = &[
     ("Browse Registry", "Browse and install skills from registry"),
     ("Installed", "Manage installed skill packages"),
-    ("Quit", "Exit SKM"),
+    ("Quit", "Exit skillpkg"),
 ];
 
 pub fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -44,15 +44,17 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
             let content = Line::from(vec![
                 Span::styled(prefix, style),
                 Span::styled(*title, style),
-                Span::styled(format!("  - {}", desc), Style::default().fg(Color::DarkGray)),
+                Span::styled(
+                    format!("  - {}", desc),
+                    Style::default().fg(Color::DarkGray),
+                ),
             ]);
 
             ListItem::new(content)
         })
         .collect();
 
-    let list = List::new(items)
-        .highlight_style(Style::default().add_modifier(Modifier::BOLD));
+    let list = List::new(items).highlight_style(Style::default().add_modifier(Modifier::BOLD));
 
     frame.render_widget(list, menu_area);
 }

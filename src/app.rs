@@ -1,4 +1,4 @@
-use crate::models::{LocalState, PackageManifest, CommitInfo};
+use crate::models::{CommitInfo, InstalledPackage, LocalState, PackageManifest};
 
 /// Spinner frames for loading animation
 const SPINNER_FRAMES: &[&str] = &["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -63,6 +63,13 @@ impl LoadingState {
     }
 }
 
+/// Search scope for list screens
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchScope {
+    Browse,
+    Installed,
+}
+
 /// Application screens
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
@@ -100,6 +107,9 @@ pub struct App {
     pub loading_state: Option<LoadingState>,
     pub status_message: Option<String>,
     pub error_message: Option<String>,
+    pub browse_query: String,
+    pub installed_query: String,
+    pub search_scope: Option<SearchScope>,
 }
 
 impl App {
@@ -119,6 +129,9 @@ impl App {
             loading_state: None,
             status_message: None,
             error_message: None,
+            browse_query: String::new(),
+            installed_query: String::new(),
+            search_scope: None,
         }
     }
 
@@ -174,6 +187,68 @@ impl App {
         if self.selected_index > 0 {
             self.selected_index -= 1;
         }
+    }
+
+    pub fn clamp_selection(&mut self, max: usize) {
+        if max == 0 {
+            self.selected_index = 0;
+        } else if self.selected_index >= max {
+            self.selected_index = max - 1;
+        }
+    }
+
+    pub fn start_search(&mut self, scope: SearchScope) {
+        self.search_scope = Some(scope);
+    }
+
+    pub fn stop_search(&mut self) {
+        self.search_scope = None;
+    }
+
+    pub fn is_search_active(&self, scope: SearchScope) -> bool {
+        self.search_scope == Some(scope)
+    }
+
+    pub fn search_query(&self, scope: SearchScope) -> &str {
+        match scope {
+            SearchScope::Browse => &self.browse_query,
+            SearchScope::Installed => &self.installed_query,
+        }
+    }
+
+    pub fn search_query_mut(&mut self, scope: SearchScope) -> &mut String {
+        match scope {
+            SearchScope::Browse => &mut self.browse_query,
+            SearchScope::Installed => &mut self.installed_query,
+        }
+    }
+
+    pub fn filtered_registry_packages(&self) -> Vec<&PackageManifest> {
+        let query = self.browse_query.trim();
+        if query.is_empty() {
+            return self.registry_packages.iter().collect();
+        }
+        let query_lower = query.to_lowercase();
+        self.registry_packages
+            .iter()
+            .filter(|pkg| {
+                pkg.name.to_lowercase().contains(&query_lower)
+                    || pkg.description.to_lowercase().contains(&query_lower)
+            })
+            .collect()
+    }
+
+    pub fn filtered_installed_packages(&self) -> Vec<(&String, &InstalledPackage)> {
+        let query = self.installed_query.trim();
+        if query.is_empty() {
+            return self.local_state.packages.iter().collect();
+        }
+        let query_lower = query.to_lowercase();
+        self.local_state
+            .packages
+            .iter()
+            .filter(|(name, _info)| name.to_lowercase().contains(&query_lower))
+            .collect()
     }
 
     pub fn is_package_installed(&self, name: &str) -> bool {

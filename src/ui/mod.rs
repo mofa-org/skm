@@ -8,7 +8,7 @@ mod confirm;
 use ratatui::prelude::*;
 use ratatui::widgets::*;
 
-use crate::app::{App, Screen};
+use crate::app::{App, Screen, SearchScope};
 
 pub fn render(frame: &mut Frame, app: &App) {
     let area = frame.area();
@@ -55,8 +55,18 @@ fn render_content(frame: &mut Frame, app: &App, area: Rect) {
 fn render_footer(frame: &mut Frame, app: &App, area: Rect) {
     let help_text = match &app.screen {
         Screen::MainMenu => "[↑↓/jk] Navigate  [Enter] Select  [q/Ctrl+C] Quit",
-        Screen::Browse => "[↑↓] Navigate  [Enter] Details  [i] Install  [q] Back  [Ctrl+C] Quit",
-        Screen::Installed => "[↑↓] Navigate  [Enter] Details  [u] Update  [d] Uninstall  [q] Back",
+        Screen::Browse if app.is_search_active(SearchScope::Browse) => {
+            "[Type] Search  [Enter] Apply  [Esc] Clear"
+        }
+        Screen::Browse => {
+            "[↑↓] Navigate  [Enter] Details  [i] Install  [/] Search  [q] Back  [Ctrl+C] Quit"
+        }
+        Screen::Installed if app.is_search_active(SearchScope::Installed) => {
+            "[Type] Search  [Enter] Apply  [Esc] Clear"
+        }
+        Screen::Installed => {
+            "[↑↓] Navigate  [Enter] Details  [u] Update  [d] Uninstall  [/] Search  [q] Back"
+        }
         Screen::PackageDetail(_) => "[i] Install  [v] Versions  [q] Back",
         Screen::VersionSelect(_) => "[↑↓] Navigate  [Enter] Switch  [q] Back",
         Screen::Loading => "[q/Esc] Cancel  [Ctrl+C] Quit",

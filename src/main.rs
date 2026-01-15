@@ -15,7 +15,7 @@ use crossterm::{
 };
 use ratatui::prelude::*;
 
-use app::{App, ConfirmAction, LoadingStage, Screen};
+use app::{App, ConfirmAction, LoadingStage, Screen, SearchScope};
 
 /// Async task result
 enum TaskResult {
@@ -205,9 +205,17 @@ async fn handle_browse(
     key: KeyCode,
     _tx: tokio::sync::mpsc::Sender<TaskResult>,
 ) -> Result<()> {
+    if app.is_search_active(SearchScope::Browse) {
+        handle_search_input(app, key, SearchScope::Browse);
+        return Ok(());
+    }
+
     match key {
         KeyCode::Char('q') | KeyCode::Esc => {
             app.go_back();
+        }
+        KeyCode::Char('/') => {
+            app.start_search(SearchScope::Browse);
         }
         KeyCode::Up | KeyCode::Char('k') => {
             app.select_prev();
@@ -216,14 +224,22 @@ async fn handle_browse(
             app.select_next(ui::browse::package_count(app));
         }
         KeyCode::Enter => {
-            if let Some(pkg) = app.registry_packages.get(app.selected_index) {
-                app.navigate_to(Screen::PackageDetail(pkg.name.clone()));
+            let selected_name = app
+                .filtered_registry_packages()
+                .get(app.selected_index)
+                .map(|pkg| (*pkg).name.clone());
+            if let Some(name) = selected_name {
+                app.navigate_to(Screen::PackageDetail(name));
             }
         }
         KeyCode::Char('i') => {
-            if let Some(pkg) = app.registry_packages.get(app.selected_index) {
-                if !app.is_package_installed(&pkg.name) {
-                    app.navigate_to(Screen::Confirm(ConfirmAction::Install(pkg.name.clone())));
+            let selected_name = app
+                .filtered_registry_packages()
+                .get(app.selected_index)
+                .map(|pkg| (*pkg).name.clone());
+            if let Some(name) = selected_name {
+                if !app.is_package_installed(&name) {
+                    app.navigate_to(Screen::Confirm(ConfirmAction::Install(name)));
                 }
             }
         }
@@ -237,11 +253,17 @@ async fn handle_installed(
     key: KeyCode,
     _tx: tokio::sync::mpsc::Sender<TaskResult>,
 ) -> Result<()> {
-    let packages: Vec<_> = app.local_state.packages.keys().cloned().collect();
+    if app.is_search_active(SearchScope::Installed) {
+        handle_search_input(app, key, SearchScope::Installed);
+        return Ok(());
+    }
 
     match key {
         KeyCode::Char('q') | KeyCode::Esc => {
             app.go_back();
+        }
+        KeyCode::Char('/') => {
+            app.start_search(SearchScope::Installed);
         }
         KeyCode::Up | KeyCode::Char('k') => {
             app.select_prev();
@@ -250,18 +272,30 @@ async fn handle_installed(
             app.select_next(ui::installed::package_count(app));
         }
         KeyCode::Enter => {
-            if let Some(name) = packages.get(app.selected_index) {
-                app.navigate_to(Screen::PackageDetail(name.clone()));
+            let selected_name = app
+                .filtered_installed_packages()
+                .get(app.selected_index)
+                .map(|(name, _info)| (*name).clone());
+            if let Some(name) = selected_name {
+                app.navigate_to(Screen::PackageDetail(name));
             }
         }
         KeyCode::Char('u') => {
-            if let Some(name) = packages.get(app.selected_index) {
-                app.navigate_to(Screen::Confirm(ConfirmAction::Update(name.clone())));
+            let selected_name = app
+                .filtered_installed_packages()
+                .get(app.selected_index)
+                .map(|(name, _info)| (*name).clone());
+            if let Some(name) = selected_name {
+                app.navigate_to(Screen::Confirm(ConfirmAction::Update(name)));
             }
         }
         KeyCode::Char('d') => {
-            if let Some(name) = packages.get(app.selected_index) {
-                app.navigate_to(Screen::Confirm(ConfirmAction::Uninstall(name.clone())));
+            let selected_name = app
+                .filtered_installed_packages()
+                .get(app.selected_index)
+                .map(|(name, _info)| (*name).clone());
+            if let Some(name) = selected_name {
+                app.navigate_to(Screen::Confirm(ConfirmAction::Uninstall(name)));
             }
         }
         _ => {}
@@ -366,6 +400,33 @@ async fn handle_confirm(
         _ => {}
     }
     Ok(())
+}
+
+fn handle_search_input(app: &mut App, key: KeyCode, scope: SearchScope) {
+    match key {
+        KeyCode::Esc => {
+            app.search_query_mut(scope).clear();
+            app.stop_search();
+            app.selected_index = 0;
+        }
+        KeyCode::Enter => {
+            app.stop_search();
+            let max = match scope {
+                SearchScope::Browse => ui::browse::package_count(app),
+                SearchScope::Installed => ui::installed::package_count(app),
+            };
+            app.clamp_selection(max);
+        }
+        KeyCode::Backspace => {
+            app.search_query_mut(scope).pop();
+            app.selected_index = 0;
+        }
+        KeyCode::Char(c) => {
+            app.search_query_mut(scope).push(c);
+            app.selected_index = 0;
+        }
+        _ => {}
+    }
 }
 
 async fn do_install(
